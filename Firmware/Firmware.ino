@@ -1466,7 +1466,7 @@ static void printSettings() {
             cfgCardTickerSize(i), cfgCardTextFont(i),
             (cfgCardTraits(i) & CARD_TRAIT_FIXEDFONT) ? 1 : 0,
             cfgCardAspect(i), cfgCardInsert(i),
-            cfgCardMovingLine(i) ? 1 : 0, enab ? 1 : 0, slot >= 0 ? 1 : 0, own,
+            cfgCardMovingLine(i) ? 1 : 0, cfgCardSweepSteps(i) * 500, enab ? 1 : 0, slot >= 0 ? 1 : 0, own,
             (int)cfgCardIdSeen(i), (int)cfgCardBoxSeen(i), (int)cfgCardLineSeen(i),
             (int)cfgCardSubSeen(i), cfgCardCustomPhoto(i) ? 1 : 0, cfgCardOption(i),
             cfgCardContestPage(i) + 1,
@@ -1578,7 +1578,7 @@ static void setSettingFromCommand(const char *line) {
     } else if (!strcmp(field, "insert")) {
       cfgSetCardInsert(card, num);
       needsInit = true;
-    } else if (!strcmp(field, "moving")) {
+    } else if (!strcmp(field, "moving") || !strcmp(field, "sweepms")) {
       // The same refusal the m key gives: on a card without a box the
       // setting would go to flash and change nothing on screen. 1 means
       // "no box"; see cfgCardLineSeen().
@@ -1588,7 +1588,17 @@ static void setSettingFromCommand(const char *line) {
       }
       // Nothing has to be laid out again: the stripe reads the flag
       // once per picture in movingLineFrame().
-      cfgSetCardMovingLine(card, num != 0);
+      if (!strcmp(field, "moving")) {
+        cfgSetCardMovingLine(card, num != 0);
+      } else {
+        char *end;
+        const long ms = strtol(val, &end, 10);
+        if (*end || ms < 500 || ms > LINE_SWEEP_STEPS * 500 || ms % 500) {
+          Serial.println(LANG_CFG_FAILED_SWEEP);
+          return;
+        }
+        cfgSetCardSweepSteps(card, ms / 500);
+      }
     } else if (!strcmp(field, "option")) {
       // The card's own switches, meaning per card (see "own" in the
       // card line): the Sony PCM card reads bit 0 (16 bit) and bit 1
@@ -2818,6 +2828,14 @@ static int cmSubColorIdx() { return cardColorIndexOf(CFG_COLOR_SUB); }
 static void cmSubColorSet(int i) { cardColorSetKind(CFG_COLOR_SUB, i); }
 
 // No refresh needed: movingLineFrame() reads the flag once a picture.
+static int cmSweepIdx() { return cfgCardSweepSteps(cardMenuCard) - 1; }
+static void cmSweepSet(int i) { cfgSetCardSweepSteps(cardMenuCard, i + 1); }
+static const char *cmSweepName(int i) {
+  static char label[12];
+  const int steps = i + 1;
+  snprintf(label, sizeof(label), "%d.%d s", steps / 2, (steps % 2) * 5);
+  return label;
+}
 static bool cmMovingGet() { return cfgCardMovingLine(cardMenuCard); }
 static void cmMovingSet(bool v) { cfgSetCardMovingLine(cardMenuCard, v); }
 
@@ -3032,6 +3050,7 @@ static void cardMenuBuild() {
   }
   if (hasLine) {
     cmAddToggle(LANG_MOVING_LINE, cmMovingGet, cmMovingSet);
+    cmAddCycle(LANG_SWEEP_TIME, cmSweepIdx, cmSweepSet, LINE_SWEEP_STEPS, cmSweepName);
   }
   if (hasBox) {
     cmAddCycle(LANG_INSERT_BOXES, cmInsertIdx, cmInsertSet, INSERT_COUNT, insertModeName);

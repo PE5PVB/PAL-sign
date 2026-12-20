@@ -1,5 +1,5 @@
 // A moving line: a white vertical stripe that sweeps corner to corner
-// through a black box of the test card, one second each way.
+// through a black box of the test card, one second each way by default.
 //
 // A card declares the feature by calling movingLineBox() from its tick,
 // same as the insert boxes (inserts.h); on/off is a per-card setting

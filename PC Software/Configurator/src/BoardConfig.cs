@@ -73,9 +73,9 @@ public class CardInfo
     // 1 no, 2 yes.
     public int HasBox;
 
-    // A white stripe sweeping through a black box, corner to corner, one
-    // second each way. Only a card with such a box has the switch at all.
     public bool Moving;
+    // Older firmware always takes one second and omits this field.
+    public int? SweepMs;
 
     // 1 no, 2 yes.
     public int HasLine;
@@ -390,6 +390,7 @@ public static class BoardConfig
                 case "own": c.Own = v; break;
                 case "hasid": c.HasId = v; break;
                 case "hasbox": c.HasBox = v; break;
+                case "sweepms" when v is >= 500 and <= 10000 && v % 500 == 0: c.SweepMs = v; break;
                 case "moving": c.Moving = v != 0; break;
                 case "customphoto": c.CustomPhoto = v != 0; break;
                 case "contestpage": c.ContestPage = v; break;

@@ -132,7 +132,7 @@ public static class UiText
         + "serial port still works. An empty upload slot is always off.";
     public const string TipMovingLine =
         "A white stripe sweeping through a black box of the card, corner to corner "
-        + "in a second each way. Only a card with a box for it has this switch. The "
+        + "in the selected time each way (one second by default). The "
         + "preview animates the stripe itself; the fetched picture does not carry "
         + "it, because it moves.";
     public const string TipCardList =

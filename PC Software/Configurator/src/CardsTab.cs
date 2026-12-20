@@ -88,6 +88,9 @@ public partial class CardsTab : TabPage
 
     // Only a card with a line box gets this switch; the board says
     // which through hasline=.
+    private readonly TableLayoutPanel _movingRow = OptionRow();
+    private readonly ComboBox _sweep = new()
+        { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80 };
     private readonly CheckBox _moving = new()
         { Text = UiText.MovingLineSwitch, AutoSize = true, Visible = false };
 
@@ -352,6 +355,14 @@ public partial class CardsTab : TabPage
         _showSub.CheckedChanged += (_, __) => Push("showsub", _showSub.Checked ? 1 : 0);
         _moving.CheckedChanged += (_, __) => Push("moving", _moving.Checked ? 1 : 0);
         _why.SetToolTip(_moving, UiText.TipMovingLine);
+        for (int step = 1; step <= 20; step++)
+            _sweep.Items.Add($"{step * 0.5:0.0} s");
+        _sweep.SelectedIndexChanged += (_, __) =>
+        {
+            if (_sweep.SelectedIndex >= 0 && Current?.SweepMs != null)
+                Push("sweepms", (_sweep.SelectedIndex + 1) * 500);
+        };
+        _why.SetToolTip(_sweep, UiText.TipMovingLine);
         _enabled.CheckedChanged += (_, __) => Push("enabled", _enabled.Checked ? 1 : 0);
         _why.SetToolTip(_enabled, UiText.TipCardEnabled);
         _why.SetToolTip(_list, UiText.TipCardList);

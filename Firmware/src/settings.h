@@ -47,6 +47,10 @@ void cfgSetCardTickerFont(int card, int face);
 
 // Only meaningful on a card with a box for it; see movingline.h.
 bool cfgCardMovingLine(int card);
+// One-way duration, 1..20 half-second steps.
+static const int LINE_SWEEP_STEPS = 20;
+int cfgCardSweepSteps(int card);
+void cfgSetCardSweepSteps(int card, int steps);
 void cfgSetCardMovingLine(int card, bool on);
 
 // Whether the card takes part at all: skipped by p, P, the knob and the

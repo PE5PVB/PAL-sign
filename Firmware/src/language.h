@@ -48,7 +48,7 @@ static const char LANG_CARDDUMP_LINEBOX_D_D_D[] = "[carddump] linebox %d %d %d %
 static const char LANG_CARDDUMP_LINEBOX_NONE[] = "[carddump] linebox none";
 static const char LANG_CARDDUMP_READY_SEND_THE_CARD[] = "[carddump] ready, send the card number";
 static const char LANG_CARD_D_D_S_LU[] = "[card] %d/%d %s -- %lu us, %lu rows late, %lu times out of data, %s\n";
-static const char LANG_CARD_D_SHOWID_D_SHOWSUB[] = "[card] %d showid=%d showsub=%d ticker=%d tickery=%d tickerfont=%d tickerspeed=%d tickerscale=%d textfont=%d fixedfont=%d aspect=%d insert=%d moving=%d enabled=%d photo=%d own=%d hasid=%d hasbox=%d hasline=%d hassub=%d customphoto=%d option=%d contestpage=%d tickercolor=%06lX idcolor=%06lX subcolor=%06lX inscolor=%06lX facecolor=%06lX backcolor=%06lX crc=%08lX ";
+static const char LANG_CARD_D_SHOWID_D_SHOWSUB[] = "[card] %d showid=%d showsub=%d ticker=%d tickery=%d tickerfont=%d tickerspeed=%d tickerscale=%d textfont=%d fixedfont=%d aspect=%d insert=%d moving=%d sweepms=%d enabled=%d photo=%d own=%d hasid=%d hasbox=%d hasline=%d hassub=%d customphoto=%d option=%d contestpage=%d tickercolor=%06lX idcolor=%06lX subcolor=%06lX inscolor=%06lX facecolor=%06lX backcolor=%06lX crc=%08lX ";
 static const char LANG_CARD_ENABLED[] = "Card enabled";
 static const char LANG_CFG[] = "[cfg] ";
 static const char LANG_CFG_ASPECTS_D[] = "[cfg] aspects %d\n";
@@ -220,6 +220,8 @@ static const char LANG_MENU_CARD_OPEN[] = "[menu] card open\n";
 static const char LANG_MENU_OPEN[] = "[menu] open\n";
 static const char LANG_MENU_TIMED_OUT_CLOSED[] = "[menu] timed out, closed\n";
 static const char LANG_MORE_THAN_D_STEPS[] = "more than %d steps";
+static const char LANG_SWEEP_TIME[] = "Line sweep";
+static const char LANG_CFG_FAILED_SWEEP[] = "[cfg] failed, sweepms requires 500..10000 in steps of 500";
 static const char LANG_MOVING_LINE[] = "Moving line";
 static const char LANG_M_THE_MOVING_LINE[] = "   m       the moving line on THIS card, on or off";
 static const char LANG_NARROW_BARS_AT_X[] = "        narrow bars at x 7-53 and 660-688, picture rows\n        207-268; that is 4%% and 94%% of the width, so on a\n        cathode ray tube they may fall outside the picture\n";
