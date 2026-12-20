@@ -35,7 +35,7 @@ What is offered depends on the card: one with no room for a ticker will not offe
 - Ticker: off, solid or transparent (transparent only on a built-in card, an uploaded photo has no room budget for it), its vertical position, speed and direction, one of five sizes and four fonts, and its colour
 - Aspect ratio: nine WSS modes, off, 4:3 full frame, 14:9 letterbox (centred or at the top), 14:9 full frame, 16:9 letterbox (centred or at the top), 16:9 anamorphic, and a wider-than-16:9 letterbox, switching the ADV7391's own wide screen signalling to match
 - The first and second identification lines: shown or hidden, and their own colour
-- The moving line, on the cards that have one
+- Moving line on/off and one-way sweep time on cards with a line box. The default is 1 second each way. Choose 0.5 to 10 seconds in 0.5-second steps. Over USB, send `K`, wait for `[cfg] type`, then send `card.1.sweepms=2000` followed by a newline for a two-second sweep on PM5644. Send `*` to save.
 - The insert boxes (a running clock, or fixed text instead): off, time only, date and time, or the fixed text
 - The text font used for all of the above
 - A handful of card-specific extras: the PM5644 16:9's chroma test bars, Test Card G's AP2 variant, the ATV Contest pages' three lines (callsign, locator, frequency) and contest number, each of the four pages on its own, BATC Legacy's third text line, and BBC Test Card F/W's own switch for a custom photo instead of the original

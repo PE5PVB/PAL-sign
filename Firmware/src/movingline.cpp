@@ -6,14 +6,6 @@
 // Full white plus a blended sample at each edge; 4 at 13.5 MHz is 296 ns.
 static const int LINE_W = 4;
 
-// A sweep is 50 fields, not 25 frames: the two fields of a frame go out
-// 20 ms apart, so the stripe steps between them. videoBuildLine() maps
-// y = activeY * 2 + (field2 ? 1:0), so even rows are field 1, odd rows
-// 20 ms later; drawFp[] below is indexed the same way. A field is
-// 312.5 lines of 64 us = 20.000 ms, so 50 fields is one second.
-static const int SWEEP_FIELDS = 50;
-static const int PERIOD_FIELDS = 2 * SWEEP_FIELDS;
-
 static bool inUse = false;
 static bool paused = false;
 static int bx0, bx1, by0, by1;  // the declared box, [x0,x1) x [y0,y1)
@@ -58,16 +50,19 @@ void movingLineFrame() {
   }
   int travelFp = ((bx1 - LINE_W) - bx0) * 16;
   if (travelFp < 0) travelFp = 0;
-  const int steps = SWEEP_FIELDS - 1;
+  // PAL has 50 fields/s. Each duration step adds 25 fields per leg.
+  const int sweepFields = 25 * cfgCardSweepSteps(-1);
+  const int periodFields = 2 * sweepFields;
+  const int steps = sweepFields - 1;
   for (int fld = 0; fld < 2; fld++) {
     // Fold the field count into a triangle: up one leg, mirrored down
     // the other.
-    const int ph = (phase + fld) % PERIOD_FIELDS;
-    const int f = (ph < SWEEP_FIELDS) ? ph : (PERIOD_FIELDS - 1) - ph;
+    const int ph = (phase + fld) % periodFields;
+    const int f = (ph < sweepFields) ? ph : (periodFields - 1) - ph;
     drawFp[fld] = bx0 * 16 + (travelFp * f + steps / 2) / steps;
   }
   drawOn = true;
-  phase = (phase + 2) % PERIOD_FIELDS;
+  phase = (phase + 2) % periodFields;
 }
 
 // Pulls luma towards peak white by cov16/16, never down; luma only,
