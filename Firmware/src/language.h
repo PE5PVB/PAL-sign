@@ -220,6 +220,7 @@ static const char LANG_MENU_CARD_OPEN[] = "[menu] card open\n";
 static const char LANG_MENU_OPEN[] = "[menu] open\n";
 static const char LANG_MENU_TIMED_OUT_CLOSED[] = "[menu] timed out, closed\n";
 static const char LANG_MORE_THAN_D_STEPS[] = "more than %d steps";
+static const char LANG_PTV_SWEEP[] = "Original (PT8633)";
 static const char LANG_SWEEP_TIME[] = "Line sweep";
 static const char LANG_CFG_FAILED_SWEEP[] = "[cfg] failed, sweepms requires 500..10000 in steps of 500";
 static const char LANG_MOVING_LINE[] = "Moving line";

@@ -104,6 +104,8 @@ public partial class CardsTab
         _loading = true;
         try
         {
+            if (_textFace.Items.Count > 4) _textFace.Items.RemoveAt(4);
+            if (cfg.TextFaceCount == 5) _textFace.Items.Add("PT5300 (PT8633)");
             _aspect.Items.Clear();
             foreach (var n in cfg.AspectNames) _aspect.Items.Add(n);
             _insert.Items.Clear();

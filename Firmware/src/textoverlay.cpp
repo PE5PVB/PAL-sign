@@ -4,6 +4,28 @@
 
 #include "settings.h"
 
+// The optional V64 face is for card text only. Ticker indices stay 0..3.
+#if __has_include("pt8633_font.inc")
+#include "pt8633_font.inc"
+static const Font ptvFace = {"PT5300 (PT8633)", ptvGlyphs,
+    sizeof(ptvGlyphs) / sizeof(ptvGlyphs[0]), 32, 1, 1, 16, 0, 5, 23};
+#endif
+
+int textFaceCount() {
+#if __has_include("pt8633_font.inc")
+  return FONT_COUNT + 1;
+#else
+  return FONT_COUNT;
+#endif
+}
+
+const Font *textFace(int index) {
+#if __has_include("pt8633_font.inc")
+  if (index == FONT_COUNT) return &ptvFace;
+#endif
+  return &FONTS[index >= 0 && index < FONT_COUNT ? index : 0];
+}
+
 static int _font = 0;
 
 // In RAM, same reason as the ticker's ink: read on every row, and
@@ -28,13 +50,13 @@ void textInkRefresh() {
 static void edgeForgetCache(void);
 
 void textSetFont(int i) {
-  if (i >= 0 && i < FONT_COUNT) _font = i;
+  _font = i >= 0 && i < textFaceCount() ? i : 0;
 }
 
 int textGetFont(void) { return _font; }
 
 const char *textFontName(int i) {
-  return (i >= 0 && i < FONT_COUNT) ? FONTS[i].name : "?";
+  return (i >= 0 && i < textFaceCount()) ? textFace(i)->name : "?";
 }
 
 // PM5544: full cell width except punctuation. PM8546: ink width, except
@@ -51,7 +73,7 @@ void textPrepare(TextOverlay *t, const char *s, int bx0, int bx1, int by0, int b
 
 void textPrepareScaled(TextOverlay *t, const char *s, int bx0, int bx1, int by0, int by1,
                           int scale) {
-  const Font *f = &FONTS[_font];
+  const Font *f = textFace(_font);
   t->font = f;
   if (scale < 1) scale = 1;
   edgeForgetCache();
@@ -156,7 +178,7 @@ void textPrepareScaled(TextOverlay *t, const char *s, int bx0, int bx1, int by0,
   if (n > 1) {
     int fit = (spaceW - textW) / (n - 1);
     if (fit < gap) gap = fit;
-    if (gap < 1) gap = 1;
+    if (gap < 1) gap = f->gap ? 1 : 0;
   }
   int x = bx0 + ((bx1 - bx0) - (textW + (n - 1) * gap)) / 2;
   for (int i = 0; i < n; i++) {
@@ -364,6 +386,34 @@ void textDrawRow(uint8_t *base, const TextOverlay *t, int y, YCbCr c) {
   if (y < t->y0 || y >= t->y0 + f->rows * sy) return;
   int gr = (y - t->y0) / sy;
 
+#if __has_include("pt8633_font.inc")
+  // The text PROM stores filtered edges. Keep that coverage for the
+  // native raster, using the binary rows for scaling and USB previews.
+  if (f == &ptvFace && sx == 1 && sy == 1) {
+    for (int ci = 0; ci < t->count; ++ci) {
+      const Glyph *g = t->glyph[ci];
+      const uint8_t *alpha = ptvAlpha + ptvOffsets[g - ptvGlyphs] + gr * g->cols;
+      for (int col = 0; col < g->cols; ++col) {
+        const int x = t->x[ci] + col;
+        if (x < 0 || x >= SCREEN_W) continue;
+        const int a = alpha[col];
+        if (a) {
+          uint8_t &v = base[2 * x + 1];
+          v = (v * (255 - a) + c.Y * a + 127) / 255;
+        }
+        if (!(x & 1) || col == 0) {
+          const int next = !(x & 1) && col + 1 < g->cols ? alpha[col + 1] : 0;
+          const int b = (a + next + 1) / 2;
+          if (!b) continue;
+          uint8_t *pair = base + 2 * (x & ~1);
+          pair[0] = (pair[0] * (255 - b) + c.Cb * b + 127) / 255;
+          pair[2] = (pair[2] * (255 - b) + c.Cr * b + 127) / 255;
+        }
+      }
+    }
+    return;
+  }
+#endif
   // True size (sx=sy=1 for both fonts): the old, unchanged loop.
   if (sy < 2) {
     for (int ci = 0; ci < t->count; ci++) {

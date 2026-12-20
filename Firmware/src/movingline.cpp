@@ -42,12 +42,35 @@ void movingLinePause(bool v) { paused = v; }
 
 bool movingLineActive() { return drawOn && !paused; }
 
-void movingLineFrame() {
+// PT8633 V63 RAMADRDA increments the read offset by two words per
+// MOVEBIT edge (one luma sample per field). 500..940 inclusive gives
+// 221 fields. The initial offset after reset is 588.
+static const int PTV_FIELDS = 221;
+static bool ptvPulse = false;
+static int ptvPhase = 0;
+static int ptvX[2];
+
+void movingLineFrame(bool ptv) {
   if (!inUse || paused || !cfgCardMovingLine(-1)) {
     drawOn = false;
     phase = 0;
+    ptvPulse = false;
     return;
   }
+  if (ptv) {
+    if (!ptvPulse) ptvPhase = (588 - 500) / 2;
+    ptvPulse = true;
+    // Centre the original path on the full G00 black plateau.
+    const int right = (bx0 + bx1 - 1) / 2 + PTV_FIELDS / 2;
+    for (int fld = 0; fld < 2; ++fld) {
+      ptvX[fld] = right - ptvPhase;
+      if (++ptvPhase == PTV_FIELDS) ptvPhase = 0;
+    }
+    phase = 0;
+    drawOn = true;
+    return;
+  }
+  ptvPulse = false;
   int travelFp = ((bx1 - LINE_W) - bx0) * 16;
   if (travelFp < 0) travelFp = 0;
   // PAL has 50 fields/s. Each duration step adds 25 fields per leg.
@@ -77,6 +100,21 @@ static inline void lumaTowardsWhite(uint8_t *base, int x, int cov16) {
 
 void movingLineDrawRow(uint8_t *base, int y) {
   if (!drawOn || paused || y < by0 || y >= by1) return;
+  if (ptvPulse) {
+    // PT8633 00206635.BIN, pulse page at 0xB000. Rounded from
+    // 10-bit luma 293, 726, 940, 726, 293. Preserve brighter text.
+    static const uint8_t pulse[] = {73, 182, 235, 182, 73};
+    const int top = (by0 + by1 - 38) / 2;  // 19 lines in each field
+    if (y < top || y >= top + 38) return;
+    const int left = ptvX[y & 1] - 2;
+    for (int i = 0; i < 5; ++i) {
+      const int x = left + i;
+      if (x < bx0 || x >= bx1 || x < 0 || x >= SCREEN_W) continue;
+      uint8_t &luma = base[2 * x + 1];
+      if (luma < pulse[i]) luma = pulse[i];
+    }
+    return;
+  }
   // The two edge samples take luma in proportion to how much of them
   // the pulse covers, so a 1/16 sample step reads as smooth motion.
   const int fp = drawFp[y & 1];

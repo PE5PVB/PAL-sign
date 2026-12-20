@@ -24,7 +24,7 @@ bool movingLineInUse();
 void movingLineGetBox(int *x0, int *x1, int *y0, int *y1);
 
 // Advance one step. Once per picture, from videoFrameHook().
-void movingLineFrame();
+void movingLineFrame(bool ptv);
 
 // Leaves the stripe out while the PC tool fetches a picture.
 void movingLinePause(bool v);

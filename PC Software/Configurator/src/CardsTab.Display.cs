@@ -89,6 +89,8 @@ public partial class CardsTab
             // not known yet counts as shown.
             _showSub.Checked = c.ShowSub;
             _moving.Checked = c.Moving;
+            _original.Checked = c.Own == 9 && (c.Option & 1) != 0;
+            _sweep.Enabled = !_original.Checked;
             _sweep.SelectedIndex = (c.SweepMs ?? 1000) / 500 - 1;
             ApplyVisibility(c);
             _bars.Checked = _cfg.G924Bars;
@@ -153,6 +155,7 @@ public partial class CardsTab
         _subRow.Visible = c.HasSub != 1;
         _movingRow.Visible = _moving.Visible = c.HasLine != 1;
         _sweep.Visible = c.SweepMs.HasValue;
+        _original.Visible = c.Own == 9 && c.HasLine != 1;
         bool boxes = c.HasBox != 1;
         _insertLabel.Visible = boxes;
         _insHost.Visible = boxes;
@@ -277,7 +280,8 @@ public partial class CardsTab
                            CardPreview.ColorOf(c.TickerColor));
         // The moving stripe is not in the fetched picture either.
         if (c.Moving && shot != null && _boxes.TryGetValue(c.Number, out CardBoxes? mb))
-            CardPreview.MovingLine(g, band, mb, DateTime.UtcNow.TimeOfDay.TotalSeconds, c.SweepMs ?? 1000);
+            CardPreview.MovingLine(g, band, mb, DateTime.UtcNow.TimeOfDay.TotalSeconds, c.SweepMs ?? 1000,
+                                   c.Own == 9 && (c.Option & 1) != 0);
         g.DrawRectangle(Pens.Black, r.X, r.Y, r.Width - 1, r.Height - 1);
     }
 

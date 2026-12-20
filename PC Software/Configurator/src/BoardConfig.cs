@@ -130,6 +130,7 @@ public class BoardSettings
     // The board's firmware version (CFG_VERSION); empty from a firmware
     // older than v1.11, which did not send it.
     public string Firmware = "";
+    public int TextFaceCount = 4;
     // The two fixed lines for the insert boxes, shown instead of the
     // date and time.
     public string InsertLeft = "", InsertRight = "";
@@ -287,7 +288,7 @@ public static class BoardConfig
         // contest pages.
         if (TakeContest(s, name, value, num)) return;
 
-        // The count lines (cards, aspects, inserts, fonts, slots) are not
+        // The count lines (cards, aspects, inserts, slots) are not
         // taken up: each count follows from the length of the list itself.
         switch (name)
         {
@@ -296,6 +297,7 @@ public static class BoardConfig
             case "tickertext": s.TickerText = value; break;
             case "pcmtext": s.PcmText = value; break;
             case "legacytext": s.LegacyText = value; break;
+            case "fonts": s.TextFaceCount = num; break;
             case "version": s.Firmware = value; break;
             case "insertleft": s.InsertLeft = value; break;
             case "insertright": s.InsertRight = value; break;
