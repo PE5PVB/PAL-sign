@@ -130,9 +130,12 @@ public static class UiText
         "Off: p, P, the knob on the board and the slideshow skip this card, and "
         + "double click here does not show it either. Typing its number on the "
         + "serial port still works. An empty upload slot is always off.";
+    public const string OriginalPulse = "Original (PT8633)";
+    public const string TipOriginalPulse =
+        "Philips 4:3 pulse, right to left in a 4.42 s cycle. Turn off to restore the selected sweep time.";
     public const string TipMovingLine =
         "A white stripe sweeping through a black box of the card, corner to corner "
-        + "in a second each way. Only a card with a box for it has this switch. The "
+        + "in the selected time each way (one second by default). The "
         + "preview animates the stripe itself; the fetched picture does not carry "
         + "it, because it moves.";
     public const string TipCardList =

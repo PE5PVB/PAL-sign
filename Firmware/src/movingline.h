@@ -1,5 +1,5 @@
 // A moving line: a white vertical stripe that sweeps corner to corner
-// through a black box of the test card, one second each way.
+// through a black box of the test card, one second each way by default.
 //
 // A card declares the feature by calling movingLineBox() from its tick,
 // same as the insert boxes (inserts.h); on/off is a per-card setting
@@ -24,7 +24,7 @@ bool movingLineInUse();
 void movingLineGetBox(int *x0, int *x1, int *y0, int *y1);
 
 // Advance one step. Once per picture, from videoFrameHook().
-void movingLineFrame();
+void movingLineFrame(bool ptv);
 
 // Leaves the stripe out while the PC tool fetches a picture.
 void movingLinePause(bool v);

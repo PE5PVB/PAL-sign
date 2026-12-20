@@ -35,10 +35,30 @@ What is offered depends on the card: one with no room for a ticker will not offe
 - Ticker: off, solid or transparent (transparent only on a built-in card, an uploaded photo has no room budget for it), its vertical position, speed and direction, one of five sizes and four fonts, and its colour
 - Aspect ratio: nine WSS modes, off, 4:3 full frame, 14:9 letterbox (centred or at the top), 14:9 full frame, 16:9 letterbox (centred or at the top), 16:9 anamorphic, and a wider-than-16:9 letterbox, switching the ADV7391's own wide screen signalling to match
 - The first and second identification lines: shown or hidden, and their own colour
-- The moving line, on the cards that have one
+- Moving line on/off and one-way sweep time on cards with a line box. The default is 1 second each way. Choose 0.5 to 10 seconds in 0.5-second steps. Over USB, send `K`, wait for `[cfg] type`, then send `card.1.sweepms=2000` followed by a newline for a two-second sweep on PM5644. Send `*` to save.
 - The insert boxes (a running clock, or fixed text instead): off, time only, date and time, or the fixed text
 - The text font used for all of the above
 - A handful of card-specific extras: the PM5644 16:9's chroma test bars, Test Card G's AP2 variant, the ATV Contest pages' three lines (callsign, locator, frequency) and contest number, each of the four pages on its own, BATC Legacy's third text line, and BBC Test Card F/W's own switch for a custom photo instead of the original
+
+### Original (PT8633)
+
+On PM5644 4:3, enable **Moving line** and **Original (PT8633)** for a right-to-left pulse that repeats every 4.42 seconds. Turning Original off restores the adjustable back-and-forth sweep. The configurator offers this switch on cards reporting `own=9`. Over USB, use `card.1.option=1` for Original or `card.1.option=0` for adjustable motion through the same `K` command as above. Save with `*`.
+
+The reference is the archived PT8633 V63 design. The [address counter](https://github.com/KarstenHervoeHansen/PTV/blob/aa169cac40d4fee87b41b449101e41e98e928121/PT5230/Back-up_PTV_brandskab/PT5210_5230%20generator%20sw/PT8633/Disk%203/V63/RAMADRDA.TDF#L29-L37) advances by two words per [MOVEBIT edge](https://github.com/KarstenHervoeHansen/PTV/blob/aa169cac40d4fee87b41b449101e41e98e928121/PT5230/Back-up_PTV_brandskab/PT5210_5230%20generator%20sw/PT8633/Disk%203/V63/D1V63V4.RPT#L1427-L1430). At 50 PAL fields per second, addresses 500 through 940 give 221 positions. The [PT8633 pulse data](https://github.com/KarstenHervoeHansen/PTV/blob/aa169cac40d4fee87b41b449101e41e98e928121/PT5230/PT8633/TPD/PROMS.STD/00206635.BIN) at 0xB000 supplies the five luma samples, rounded to eight bits. The G00 has a 227-sample black plateau (246 through 472). The locator and the 221-position pulse path share the upper identification line’s centre, with room for both edges of the pulse. The PC preview runs on its own clock.
+
+### Optional PT5300 (PT8633) text
+
+The standard build keeps the four existing fonts. To add the PT8633 lettering for identification, date, time and other card text, use a local checkout of the [PTV design archive](https://github.com/KarstenHervoeHansen/PTV/tree/aa169cac40d4fee87b41b449101e41e98e928121/PT5230/PT8633/TPD). From the root of PAL-sign run
+
+```sh
+python3 Firmware/tools/extract_pt8633_font.py /path/to/PTV
+cd Firmware
+pio run
+```
+
+The script verifies the V64 PROM `00206662.BIN` and reads the character addresses from `D1TABLES.C` in `00206635.130.zip`. It generates `Firmware/src/pt8633_font.inc` locally. Keep this file out of Git. To return to the standard build, remove the generated file and rebuild from clean.
+
+Select **PT5300 (PT8633)** under **Text font** on the board or in the configurator. For PM5644 over USB, set `card.1.textfont=4` using the same procedure as above. The setting is independent of the moving line. Native-size card text uses filtered edges. Scaled text and the USB preview use a binary mask. The ticker retains its four original choices.
 
 ### The System menu (long press)
 - Text: the first and second identification line, the ticker message, and the fixed text an insert box shows instead of a running clock

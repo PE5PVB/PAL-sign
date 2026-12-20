@@ -27,6 +27,7 @@ public partial class CardsTab
             case "insert": c.Insert = value; break;
             case "showid": c.ShowId = value != 0; break;
             case "showsub": c.ShowSub = value != 0; break;
+            case "sweepms": c.SweepMs = value; break;
             case "moving": c.Moving = value != 0; break;
             case "enabled": c.Enabled = value != 0; break;
             case "customphoto": c.CustomPhoto = value != 0; break;

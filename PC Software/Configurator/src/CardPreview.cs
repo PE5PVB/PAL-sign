@@ -198,20 +198,36 @@ public static class CardPreview
     }
 
     /// <summary>The moving line, animated the way the board sweeps it:
-    /// corner to corner in one second each way, resting one field in each
+    /// corner to corner in the selected time, resting one field in each
     /// corner. The stripe is left out of the picture the board sends
     /// because it moves, so the preview draws it itself. t is a running
     /// clock in seconds; the box comes with the card dump.</summary>
-    public static void MovingLine(Graphics g, Rectangle r, CardBoxes bx, double t)
+    public static void MovingLine(Graphics g, Rectangle r, CardBoxes bx, double t, int sweepMs, bool original)
     {
         if (!bx.HasLine) return;
-        // The board steps per field, 50 a second: phases 0..49 sweep
-        // right, 50..99 mirror back, the corner shared between the legs.
-        int ph = (int)(t * 50.0) % 100;
-        int f = ph < 50 ? ph : 99 - ph;
+        if (original)
+        {
+            // The preview has its own clock. Match the field rate and crop.
+            int centre = (bx.Mx0 + bx.Mx1 - 1) / 2 + 110 - ((int)(t * 50) % 221);
+            int top = (bx.My0 + bx.My1 - 38) / 2;
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                int sample = centre + dx;
+                if (sample < bx.Mx0 || sample >= bx.Mx1) continue;
+                int alpha = Math.Abs(dx) switch { 0 => 255, 1 => 193, _ => 67 };
+                using var brush = new SolidBrush(Color.FromArgb(alpha, Color.White));
+                g.FillRectangle(brush, r.X + r.Width * sample / (float)ScreenW,
+                                r.Y + r.Height * top / (float)ScreenH,
+                                r.Width / (float)ScreenW, r.Height * 38f / ScreenH);
+            }
+            return;
+        }
+        int fields = sweepMs / 20;
+        int ph = (int)(t * 50.0) % (2 * fields);
+        int f = ph < fields ? ph : 2 * fields - 1 - ph;
         const int lineW = 4;
         int travel = Math.Max(0, bx.Mx1 - lineW - bx.Mx0);
-        double x = bx.Mx0 + travel * f / 49.0;
+        double x = bx.Mx0 + travel * f / (double)(fields - 1);
         int px = r.X + (int)(r.Width * x / ScreenW);
         int pw = Math.Max(1, r.Width * lineW / ScreenW);
         int py = r.Y + r.Height * bx.My0 / ScreenH;

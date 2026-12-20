@@ -1348,7 +1348,7 @@ static void printSettings() {
   cfgLine(LANG_CFG_CARDS_D, PATTERN_COUNT);
   cfgLine(LANG_CFG_ASPECTS_D, ASPECT_COUNT);
   cfgLine(LANG_CFG_INSERTS_D, INSERT_COUNT);
-  cfgLine(LANG_CFG_FONTS_D, FONT_COUNT);
+  cfgLine(LANG_CFG_FONTS_D, textFaceCount());
   cfgLine(LANG_CFG_SLOTS_D, PHOTO_SLOTS);
   cfgLine(LANG_CFG_TELETEXTROWS_D, TT_ROWS);
 
@@ -1444,7 +1444,8 @@ static void printSettings() {
     // 4: BBC Test Card F/W's own photo switch, 5: the Sony PCM card's
     // 16 bit and pre-emphasis switches (its "option" bits 0 and 1),
     // 6: Ham PCM's quality, 7: the TV clock (option bit 0: text at the
-    // bottom; facecolor/backcolor), 8: BATC Legacy's third line.
+    // bottom; facecolor/backcolor), 8: BATC Legacy's third line,
+    // 9: PM5644 4:3 PT8633 pulse (option bit 0).
     // Not a CARD_TRAIT bit, that byte is full; checked by pattern
     // identity instead.
     const uint8_t tr = cfgCardTraits(i);
@@ -1456,6 +1457,7 @@ static void printSettings() {
                   : (PATTERNS[i] == &PATTERN_PCMAUDIO) ? 6
                   : (PATTERNS[i] == &PATTERN_TVCLOCK) ? 7
                   : (PATTERNS[i] == &PATTERN_BBCMICRO) ? 8
+                  : (PATTERNS[i] == &PATTERN_PM5644G00) ? 9
                                               : 0;
     // An empty photograph slot always reads as switched off; see
     // cardIsEnabled().
@@ -1466,7 +1468,7 @@ static void printSettings() {
             cfgCardTickerSize(i), cfgCardTextFont(i),
             (cfgCardTraits(i) & CARD_TRAIT_FIXEDFONT) ? 1 : 0,
             cfgCardAspect(i), cfgCardInsert(i),
-            cfgCardMovingLine(i) ? 1 : 0, enab ? 1 : 0, slot >= 0 ? 1 : 0, own,
+            cfgCardMovingLine(i) ? 1 : 0, cfgCardSweepSteps(i) * 500, enab ? 1 : 0, slot >= 0 ? 1 : 0, own,
             (int)cfgCardIdSeen(i), (int)cfgCardBoxSeen(i), (int)cfgCardLineSeen(i),
             (int)cfgCardSubSeen(i), cfgCardCustomPhoto(i) ? 1 : 0, cfgCardOption(i),
             cfgCardContestPage(i) + 1,
@@ -1563,7 +1565,7 @@ static void setSettingFromCommand(const char *line) {
       cfgSetCardTickerSize(card, num);
       needsBand = true;
     } else if (!strcmp(field, "textfont")) {
-      if (num < 0 || num >= FONT_COUNT) {
+      if (num < 0 || num >= textFaceCount()) {
         Serial.println(LANG_CFG_FAILED_NO_SUCH_FONT);
         return;
       }
@@ -1578,7 +1580,7 @@ static void setSettingFromCommand(const char *line) {
     } else if (!strcmp(field, "insert")) {
       cfgSetCardInsert(card, num);
       needsInit = true;
-    } else if (!strcmp(field, "moving")) {
+    } else if (!strcmp(field, "moving") || !strcmp(field, "sweepms")) {
       // The same refusal the m key gives: on a card without a box the
       // setting would go to flash and change nothing on screen. 1 means
       // "no box"; see cfgCardLineSeen().
@@ -1588,7 +1590,17 @@ static void setSettingFromCommand(const char *line) {
       }
       // Nothing has to be laid out again: the stripe reads the flag
       // once per picture in movingLineFrame().
-      cfgSetCardMovingLine(card, num != 0);
+      if (!strcmp(field, "moving")) {
+        cfgSetCardMovingLine(card, num != 0);
+      } else {
+        char *end;
+        const long ms = strtol(val, &end, 10);
+        if (*end || ms < 500 || ms > LINE_SWEEP_STEPS * 500 || ms % 500) {
+          Serial.println(LANG_CFG_FAILED_SWEEP);
+          return;
+        }
+        cfgSetCardSweepSteps(card, ms / 500);
+      }
     } else if (!strcmp(field, "option")) {
       // The card's own switches, meaning per card (see "own" in the
       // card line): the Sony PCM card reads bit 0 (16 bit) and bit 1
@@ -1598,7 +1610,8 @@ static void setSettingFromCommand(const char *line) {
       // The TV clock only moves its text (bit 0): its reflow does that
       // without drawing the clock face again.
       if (PATTERNS[card] == &PATTERN_TVCLOCK) needsText = true;
-      else needsInit = true;
+      // PM5644 reads its motion mode at the start of each frame.
+      else if (PATTERNS[card] != &PATTERN_PM5644G00) needsInit = true;
     } else if (!strcmp(field, "customphoto")) {
       // BBC Test Card F/W only; refused elsewhere, the same rule as
       // "moving" above, so a setting that could never show anything
@@ -1808,9 +1821,9 @@ static void setSettingFromCommand(const char *line) {
 static void fontDownload() {
   if (!Serial) return;
   Serial.println(LANG_FONT_READY_SEND_THE_FACE);
-  const int idx = readNumber(LANG_FONT, FONT_COUNT);
+  const int idx = readNumber(LANG_FONT, textFaceCount());
   if (idx < 0) return;
-  const Font *f = &FONTS[idx];
+  const Font *f = textFace(idx);
   cfgLine(LANG_FONT_D_ROWS_D_SX, idx, f->rows, f->sx,
           f->sy, f->digits, f->gap, f->count);
   Serial.println(f->name);
@@ -2096,12 +2109,12 @@ static void handleSerialChar(int ch) {
     }
   } else if (ch == 'f') {
     // Kept per card, like the ticker's face; cycles the card on screen.
-    const int next = (cfgCardTextFont(-1) + 1) % FONT_COUNT;
+    const int next = (cfgCardTextFont(-1) + 1) % textFaceCount();
     cfgSetCardTextFont(-1, next);
     textSetFont(next);
     cfgReloadText();
     report(LANG_FONT_S_D_D_ON, textFontName(next), next + 1,
-         FONT_COUNT, activePattern->name);
+         textFaceCount(), activePattern->name);
     report(LANG_PM5544_WAS_TRACED_FROM);
   } else if (ch == 'a') {
     // One key to choose and two to turn, instead of a key per control.
@@ -2818,6 +2831,18 @@ static int cmSubColorIdx() { return cardColorIndexOf(CFG_COLOR_SUB); }
 static void cmSubColorSet(int i) { cardColorSetKind(CFG_COLOR_SUB, i); }
 
 // No refresh needed: movingLineFrame() reads the flag once a picture.
+static bool cmOriginalGet() { return (cfgCardOption(cardMenuCard) & 1) != 0; }
+static void cmOriginalSet(bool on) {
+  cfgSetCardOption(cardMenuCard, (cfgCardOption(cardMenuCard) & ~1) | (on ? 1 : 0));
+}
+static int cmSweepIdx() { return cfgCardSweepSteps(cardMenuCard) - 1; }
+static void cmSweepSet(int i) { cfgSetCardSweepSteps(cardMenuCard, i + 1); }
+static const char *cmSweepName(int i) {
+  static char label[12];
+  const int steps = i + 1;
+  snprintf(label, sizeof(label), "%d.%d s", steps / 2, (steps % 2) * 5);
+  return label;
+}
 static bool cmMovingGet() { return cfgCardMovingLine(cardMenuCard); }
 static void cmMovingSet(bool v) { cfgSetCardMovingLine(cardMenuCard, v); }
 
@@ -3032,6 +3057,9 @@ static void cardMenuBuild() {
   }
   if (hasLine) {
     cmAddToggle(LANG_MOVING_LINE, cmMovingGet, cmMovingSet);
+    if (PATTERNS[cardMenuCard] == &PATTERN_PM5644G00)
+      cmAddToggle(LANG_PTV_SWEEP, cmOriginalGet, cmOriginalSet);
+    cmAddCycle(LANG_SWEEP_TIME, cmSweepIdx, cmSweepSet, LINE_SWEEP_STEPS, cmSweepName);
   }
   if (hasBox) {
     cmAddCycle(LANG_INSERT_BOXES, cmInsertIdx, cmInsertSet, INSERT_COUNT, insertModeName);
@@ -3041,7 +3069,7 @@ static void cardMenuBuild() {
   // rule CardsTab.cs's own text font row follows), and neither does one
   // whose lettering is fixed, like Mixed bars's own Inter line.
   if ((hasId || hasSub || hasBox) && !fixedFont) {
-    cmAddCycle(LANG_TEXT_FONT, cmTextFontIdx, cmTextFontSet, FONT_COUNT, textFontName);
+    cmAddCycle(LANG_TEXT_FONT, cmTextFontIdx, cmTextFontSet, textFaceCount(), textFontName);
   }
   if (hasG924) {
     cmAddToggle(LANG_CHROMA_BARS, cmBarsGet, cmBarsSet);
@@ -3659,7 +3687,7 @@ void videoFrameHook() {
   // picture too, but hands each field its own position, since a moving
   // shape in two fields is two moments in time; see movingline.cpp.
   tickerFrame();
-  movingLineFrame();
+  movingLineFrame(activePattern == &PATTERN_PM5644G00 && (cfgCardOption(-1) & 1));
 
   // The encoder: phases fire their own interrupt (encoder.cpp), and
   // steps/push are taken once a picture, since a card change belongs

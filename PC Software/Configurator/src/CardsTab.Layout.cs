@@ -39,7 +39,7 @@ public partial class CardsTab
     {
         _idRow.Visible = true;
         _subRow.Visible = true;
-        _moving.Visible = true;
+        _original.Visible = _movingRow.Visible = _moving.Visible = _sweep.Visible = true;
         _insertLabel.Visible = true;
         _insHost.Visible = true;
         _textFaceLabel.Visible = true;
@@ -78,7 +78,7 @@ public partial class CardsTab
     {
         _idRow.Visible = false;
         _subRow.Visible = false;
-        _moving.Visible = false;
+        _original.Visible = _movingRow.Visible = false;
         _textFaceLabel.Visible = false;
         _textFace.Visible = false;
         _bars.Visible = false;
@@ -226,7 +226,10 @@ public partial class CardsTab
         _subRow.Controls.Add(_colSub);
         _own.Controls.Add(_idRow);
         _own.Controls.Add(_subRow);
-        _own.Controls.Add(_moving);
+        _movingRow.Controls.Add(_moving);
+        _movingRow.Controls.Add(_sweep);
+        _own.Controls.Add(_movingRow);
+        _own.Controls.Add(_original);
         _own.Controls.Add(_bars);
         _own.Controls.Add(_ap2);
         _own.Controls.Add(_contest);
@@ -333,7 +336,7 @@ public partial class CardsTab
         _insert.Enabled = on;
         _showId.Enabled = on;
         _showSub.Enabled = on;
-        _moving.Enabled = on;
+        _original.Enabled = _movingRow.Enabled = on;
         _enabled.Enabled = on;
         _bars.Enabled = on;
         _ap2.Enabled = on;

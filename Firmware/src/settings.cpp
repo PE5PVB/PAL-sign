@@ -414,7 +414,7 @@ struct CardSetting {
   // writes an explicit value.
   uint8_t tickerSize;
   // Was spare, alignment already padded the struct to this width; now
-  // CARD_CUSTOM_PHOTO, above. An older block reads 0 here.
+  // Bit 0 is CARD_CUSTOM_PHOTO. Bits 1..5 hold the line sweep duration.
   uint8_t reserved;
 };
 static_assert(sizeof(CardSetting) == 10, "the card record has grown a hole");
@@ -1095,6 +1095,24 @@ int cfgCardTickerFont(int card) {
 void cfgSetCardTickerFont(int card, int face) {
   setFlag(card, CARD_TICKER_FONT, (face & 1) != 0);
   setFlag(card, CARD_TICKER_FONT2, (face & 2) != 0);
+}
+
+// Zero in existing settings means the original one-second sweep.
+static const uint8_t CARD_SWEEP_MASK = 0x3e;
+int cfgCardSweepSteps(int card) {
+  const int steps = (cardSet[cardIndex(card)].reserved & CARD_SWEEP_MASK) >> 1;
+  return steps >= 1 && steps <= LINE_SWEEP_STEPS ? steps : 2;
+}
+
+void cfgSetCardSweepSteps(int card, int steps) {
+  if (steps < 1 || steps > LINE_SWEEP_STEPS) return;
+  CardSetting &c = cardSet[cardIndex(card)];
+  const uint8_t bits = steps == 2 ? 0 : steps << 1;
+  const uint8_t next = (c.reserved & ~CARD_SWEEP_MASK) | bits;
+  if (next != c.reserved) {
+    c.reserved = next;
+    dirty = true;
+  }
 }
 
 bool cfgCardMovingLine(int card) {

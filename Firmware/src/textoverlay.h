@@ -2,7 +2,7 @@
 // centred in it and the letter spacing shrinks automatically when it
 // would not otherwise fit.
 //
-// TWO FONTS, chosen with textSetFont(). See font_data.h and
+// Text faces, chosen with textSetFont(). See font_data.h and
 // tools/make_fonts.py.
 //
 //   PM5544  traced from a broadcast photograph, cell 14x30. Fixed
@@ -44,6 +44,8 @@ struct TextOverlay {
 void textSetFont(int i);
 int textGetFont(void);
 const char *textFontName(int i);
+int textFaceCount();
+const Font *textFace(int index);
 
 // Turns text into glyphs and works out the positions, centred in the
 // box [bx0,bx1) x [by0,by1). Allowed: A-Z, 0-9, space, O-slash and the

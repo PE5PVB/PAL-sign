@@ -73,9 +73,9 @@ public class CardInfo
     // 1 no, 2 yes.
     public int HasBox;
 
-    // A white stripe sweeping through a black box, corner to corner, one
-    // second each way. Only a card with such a box has the switch at all.
     public bool Moving;
+    // Older firmware always takes one second and omits this field.
+    public int? SweepMs;
 
     // 1 no, 2 yes.
     public int HasLine;
@@ -130,6 +130,7 @@ public class BoardSettings
     // The board's firmware version (CFG_VERSION); empty from a firmware
     // older than v1.11, which did not send it.
     public string Firmware = "";
+    public int TextFaceCount = 4;
     // The two fixed lines for the insert boxes, shown instead of the
     // date and time.
     public string InsertLeft = "", InsertRight = "";
@@ -287,7 +288,7 @@ public static class BoardConfig
         // contest pages.
         if (TakeContest(s, name, value, num)) return;
 
-        // The count lines (cards, aspects, inserts, fonts, slots) are not
+        // The count lines (cards, aspects, inserts, slots) are not
         // taken up: each count follows from the length of the list itself.
         switch (name)
         {
@@ -296,6 +297,7 @@ public static class BoardConfig
             case "tickertext": s.TickerText = value; break;
             case "pcmtext": s.PcmText = value; break;
             case "legacytext": s.LegacyText = value; break;
+            case "fonts": s.TextFaceCount = num; break;
             case "version": s.Firmware = value; break;
             case "insertleft": s.InsertLeft = value; break;
             case "insertright": s.InsertRight = value; break;
@@ -390,6 +392,7 @@ public static class BoardConfig
                 case "own": c.Own = v; break;
                 case "hasid": c.HasId = v; break;
                 case "hasbox": c.HasBox = v; break;
+                case "sweepms" when v is >= 500 and <= 10000 && v % 500 == 0: c.SweepMs = v; break;
                 case "moving": c.Moving = v != 0; break;
                 case "customphoto": c.CustomPhoto = v != 0; break;
                 case "contestpage": c.ContestPage = v; break;
