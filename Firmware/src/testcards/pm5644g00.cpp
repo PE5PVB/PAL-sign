@@ -37,7 +37,9 @@ static_assert(PM5644G00_UNIQUE_LINES <= ROM_MAX_UNIQUE_LINES,
 // rectangle per area), not estimated.
 static const int ID_BOX_X0 = 285, ID_BOX_X1 = 434;
 static const int ID_BOX_Y0 = 55, ID_BOX_Y1 = 97;
-static const int SUB_BOX_X0 = 266, SUB_BOX_X1 = 473;
+// The G00 has no fixed reflection pulse. Its black plateau starts at
+// sample 246, so the lower and upper identification share one centre.
+static const int SUB_BOX_X0 = 246, SUB_BOX_X1 = 473;
 static const int SUB_BOX_Y0 = 433, SUB_BOX_Y1 = 475;
 static const int INS_L_X0 = 151, INS_L_X1 = 299;
 static const int INS_R_X0 = 420, INS_R_X1 = 568;
